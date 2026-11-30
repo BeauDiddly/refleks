@@ -391,10 +391,6 @@ export namespace models {
 		    return a;
 		}
 	}
-	
-	
-	
-	
 	export class KovaaksPlaylist {
 	    name: string;
 	    fileName: string;
@@ -413,6 +409,10 @@ export namespace models {
 	        this.scenarios = source["scenarios"];
 	    }
 	}
+	
+	
+	
+	
 	export class ReplayStatus {
 	    state: string;
 	    message: string;
