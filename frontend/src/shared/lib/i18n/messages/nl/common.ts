@@ -11,6 +11,7 @@ export const common: CommonMessages = {
     overview: "Overzicht",
     history: "Geschiedenis",
     benchmarks: "Benchmarks",
+    sensFinder: "Sens-zoeker",
     favorites: "Favorieten",
     help: "Help",
     support: "Support",

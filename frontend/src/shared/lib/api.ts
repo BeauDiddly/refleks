@@ -10,6 +10,7 @@ import {
   GetCustomThemeCSS as _GetCustomThemeCSS,
   GetDefaultSettings as _GetDefaultSettings,
   GetFavoriteBenchmarks as _GetFavoriteBenchmarks,
+  GetKovaaksPlaylists as _GetKovaaksPlaylists,
   GetLastScenarioScores as _GetLastScenarioScores,
   GetRecentRuns as _GetRecentRuns,
   GetRunPerformanceEvents as _GetRunPerformanceEvents,
@@ -40,6 +41,7 @@ import type {
   Benchmark,
   BenchmarkProgress,
   KovaaksLastScore,
+  KovaaksPlaylist,
   ReplayFileInfo,
   ReplayStatus,
   RunPerformanceEvent,
@@ -90,6 +92,11 @@ export async function getRunPerformanceEvents(
 export async function getRunTrace(filePath: string): Promise<string> {
   const res = await _GetRunTrace(filePath);
   return res;
+}
+
+export async function getKovaaksPlaylists(): Promise<KovaaksPlaylist[]> {
+  const res = await _GetKovaaksPlaylists();
+  return (Array.isArray(res) ? res : []) as unknown as KovaaksPlaylist[];
 }
 
 export async function getLastScenarioScores(

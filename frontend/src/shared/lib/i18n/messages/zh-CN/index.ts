@@ -6,6 +6,7 @@ import { welcome } from "./welcome";
 import { overview } from "./overview";
 import { history } from "./history";
 import { benchmarks } from "./benchmarks";
+import { sensFinder } from "./sensFinder";
 
 /**
  * 简体中文目录。`Messages` 确保与英文参考目录拥有完全一致的键结构。
@@ -18,4 +19,5 @@ export const zhCN: Messages = {
   overview,
   history,
   benchmarks,
+  sensFinder,
 };

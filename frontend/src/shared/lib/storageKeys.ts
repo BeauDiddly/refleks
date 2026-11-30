@@ -59,6 +59,9 @@ export const STORAGE_KEYS = {
   performanceVsSensMetric: "refleks.widgets.performanceVsSens.metric",
   performanceVsSensScope: "refleks.widgets.performanceVsSens.scope",
 
+  sensFinderSamples: "refleks.sensFinder.samples",
+  sensFinderScope: "refleks.sensFinder.scope",
+
   settingsShowAdvanced: "refleks.settings.showAdvanced",
   motionPreference: "refleks.motionPreference",
 } as const;

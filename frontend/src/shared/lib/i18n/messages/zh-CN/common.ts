@@ -10,6 +10,7 @@ export const common: CommonMessages = {
     overview: "概览",
     history: "历史记录",
     benchmarks: "基准训练",
+    sensFinder: "灵敏度查找",
     favorites: "收藏夹",
     help: "帮助",
     support: "支持",

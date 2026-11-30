@@ -6,6 +6,7 @@ import { welcome } from "./welcome";
 import { overview } from "./overview";
 import { history } from "./history";
 import { benchmarks } from "./benchmarks";
+import { sensFinder } from "./sensFinder";
 
 export const ru: Messages = {
   common,
@@ -15,4 +16,5 @@ export const ru: Messages = {
   overview,
   history,
   benchmarks,
+  sensFinder,
 };

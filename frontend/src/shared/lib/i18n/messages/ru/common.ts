@@ -7,6 +7,7 @@ export const common: CommonMessages = {
     overview: "Обзор",
     history: "История",
     benchmarks: "Бенчмарки",
+    sensFinder: "Подбор сенсы",
     favorites: "Избранное",
     help: "Справка",
     support: "Поддержка",

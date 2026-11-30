@@ -19,6 +19,12 @@ const (
 	KovaaksStatsDirName        = "stats"
 	KovaaksPerformancesDirName = "performances"
 
+	// Kovaak's keeps locally saved and downloaded playlists (training packs) as
+	// JSON files under FPSAimTrainer/Saved/SaveGames/Playlists.
+	KovaaksSavedDirName     = "Saved"
+	KovaaksSaveGamesDirName = "SaveGames"
+	KovaaksPlaylistsDirName = "Playlists"
+
 	// Default Kovaak's install directory on Windows.
 	DefaultWindowsKovaaksInstallDir = `C:\\Program Files (x86)\\Steam\\steamapps\\common\\FPSAimTrainer`
 

@@ -6,6 +6,7 @@ import { welcome } from "./welcome";
 import { overview } from "./overview";
 import { history } from "./history";
 import { benchmarks } from "./benchmarks";
+import { sensFinder } from "./sensFinder";
 
 /**
  * Dutch catalog. The `Messages` annotation guarantees the exact same key
@@ -19,4 +20,5 @@ export const nl: Messages = {
   overview,
   history,
   benchmarks,
+  sensFinder,
 };

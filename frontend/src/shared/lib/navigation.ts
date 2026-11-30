@@ -12,6 +12,7 @@ const RESTORABLE_ROUTE_PREFIXES = [
   "/overview",
   "/history",
   "/benchmarks",
+  "/sens-finder",
   "/settings",
 ] as const;
 

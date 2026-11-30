@@ -6,6 +6,7 @@ import { welcome } from "./welcome";
 import { overview } from "./overview";
 import { history } from "./history";
 import { benchmarks } from "./benchmarks";
+import { sensFinder } from "./sensFinder";
 
 /**
  * Catálogo en español. La anotación `Messages` garantiza la misma estructura
@@ -19,4 +20,5 @@ export const es: Messages = {
   overview,
   history,
   benchmarks,
+  sensFinder,
 };

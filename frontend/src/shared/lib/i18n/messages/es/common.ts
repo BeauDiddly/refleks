@@ -10,6 +10,7 @@ export const common: CommonMessages = {
     overview: "Resumen",
     history: "Historial",
     benchmarks: "Benchmarks",
+    sensFinder: "Buscador de sens",
     favorites: "Favoritos",
     help: "Ayuda",
     support: "Soporte",

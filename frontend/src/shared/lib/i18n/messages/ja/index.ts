@@ -6,6 +6,7 @@ import { welcome } from "./welcome";
 import { overview } from "./overview";
 import { history } from "./history";
 import { benchmarks } from "./benchmarks";
+import { sensFinder } from "./sensFinder";
 
 /**
  * 日本語カタログ。`Messages` により、英語の参照カタログと同じキー構造を保証します。
@@ -18,4 +19,5 @@ export const ja: Messages = {
   overview,
   history,
   benchmarks,
+  sensFinder,
 };

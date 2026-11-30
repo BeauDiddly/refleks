@@ -16,6 +16,7 @@ import {
 } from "@/shared/lib";
 import {
   Activity,
+  Crosshair,
   HelpCircle,
   LayoutGrid,
   PanelLeft,
@@ -196,6 +197,7 @@ export function Sidebar({ open, onToggle }: SidebarProps) {
     if (location.pathname.startsWith("/settings")) return null;
     if (location.pathname.startsWith("/history")) return 1;
     if (location.pathname.startsWith("/benchmarks")) return 2;
+    if (location.pathname.startsWith("/sens-finder")) return 3;
     return 0;
   }, [location.pathname]);
 
@@ -276,6 +278,14 @@ export function Sidebar({ open, onToggle }: SidebarProps) {
               open={open}
               showActiveBackground={false}
               to={benchmarksTarget}
+            />
+            <SidebarItem
+              active={location.pathname.startsWith("/sens-finder")}
+              icon={<Crosshair />}
+              label={t("common.nav.sensFinder")}
+              open={open}
+              showActiveBackground={false}
+              to="/sens-finder"
             />
           </nav>
 

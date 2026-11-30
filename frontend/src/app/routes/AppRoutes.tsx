@@ -7,6 +7,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 const loadHistoryFeature = () => import("@/features/history");
 const loadBenchmarksFeature = () => import("@/features/benchmarks");
 const loadSettingsFeature = () => import("@/features/settings");
+const loadSensFinderFeature = () => import("@/features/sensfinder");
 
 const HistoryPage = lazy(() =>
   loadHistoryFeature().then((m) => ({ default: m.HistoryPage })),
@@ -16,6 +17,9 @@ const BenchmarksExplorePage = lazy(() =>
 );
 const BenchmarkDetailPage = lazy(() =>
   loadBenchmarksFeature().then((m) => ({ default: m.BenchmarkDetailPage })),
+);
+const SensFinderPage = lazy(() =>
+  loadSensFinderFeature().then((m) => ({ default: m.SensFinderPage })),
 );
 const SettingsPage = lazy(() =>
   loadSettingsFeature().then((m) => ({ default: m.SettingsPage })),
@@ -72,6 +76,14 @@ export function AppRoutes() {
           element={
             <RouteSuspense>
               <HistoryPage />
+            </RouteSuspense>
+          }
+        />
+        <Route
+          path="sens-finder"
+          element={
+            <RouteSuspense>
+              <SensFinderPage />
             </RouteSuspense>
           }
         />

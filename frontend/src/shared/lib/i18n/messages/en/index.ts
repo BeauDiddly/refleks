@@ -5,6 +5,7 @@ import { welcome } from "./welcome";
 import { overview } from "./overview";
 import { history } from "./history";
 import { benchmarks } from "./benchmarks";
+import { sensFinder } from "./sensFinder";
 import { WidenDeep } from "../types";
 
 /**
@@ -20,6 +21,7 @@ export const en = {
   overview,
   history,
   benchmarks,
+  sensFinder,
 };
 
 export type Messages = WidenDeep<typeof en>;

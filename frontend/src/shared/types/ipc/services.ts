@@ -38,6 +38,13 @@ export interface KovaaksScoreAttributes {
   challengeStart: string;
 }
 
+export interface KovaaksPlaylist {
+  name: string;
+  fileName: string;
+  sharecode?: string;
+  scenarios: string[];
+}
+
 export interface KovaaksLastScore {
   id: string;
   type: string;

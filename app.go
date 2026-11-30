@@ -16,6 +16,7 @@ import (
 	"refleks/internal/cache"
 	"refleks/internal/constants"
 	"refleks/internal/models"
+	"refleks/internal/playlists"
 	"refleks/internal/process"
 	"refleks/internal/runs"
 	"refleks/internal/runs/screen"
@@ -525,6 +526,12 @@ func (a *App) LaunchKovaaksPlaylist(sharecode string) error {
 		return fmt.Errorf("failed to open playlist deep link: %w", err)
 	}
 	return nil
+}
+
+// GetKovaaksPlaylists lists the training packs saved in the configured
+// Kovaak's install. It returns an empty list when none are found.
+func (a *App) GetKovaaksPlaylists() ([]models.KovaaksPlaylist, error) {
+	return playlists.List(playlists.Dir(a.settingsSvc.Get().KovaaksInstallDir))
 }
 
 // --- Updater IPC ---

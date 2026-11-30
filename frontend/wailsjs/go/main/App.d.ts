@@ -25,6 +25,8 @@ export function GetDefaultSettings():Promise<models.Settings>;
 
 export function GetFavoriteBenchmarks():Promise<Array<string>>;
 
+export function GetKovaaksPlaylists():Promise<Array<models.KovaaksPlaylist>>;
+
 export function GetLastScenarioScores(arg1:string):Promise<Array<models.KovaaksLastScore>>;
 
 export function GetRecentRuns(arg1:number):Promise<Array<models.RunRecord>>;

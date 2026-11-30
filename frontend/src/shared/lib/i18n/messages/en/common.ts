@@ -12,6 +12,7 @@ export const common = {
     overview: "Overview",
     history: "History",
     benchmarks: "Benchmarks",
+    sensFinder: "Sens Finder",
     favorites: "Favorites",
     help: "Help",
     support: "Support",

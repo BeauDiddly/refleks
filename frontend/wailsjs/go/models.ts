@@ -395,6 +395,24 @@ export namespace models {
 	
 	
 	
+	export class KovaaksPlaylist {
+	    name: string;
+	    fileName: string;
+	    sharecode?: string;
+	    scenarios: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new KovaaksPlaylist(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.fileName = source["fileName"];
+	        this.sharecode = source["sharecode"];
+	        this.scenarios = source["scenarios"];
+	    }
+	}
 	export class ReplayStatus {
 	    state: string;
 	    message: string;

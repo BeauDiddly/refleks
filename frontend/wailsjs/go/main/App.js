@@ -46,6 +46,10 @@ export function GetFavoriteBenchmarks() {
   return window['go']['main']['App']['GetFavoriteBenchmarks']();
 }
 
+export function GetKovaaksPlaylists() {
+  return window['go']['main']['App']['GetKovaaksPlaylists']();
+}
+
 export function GetLastScenarioScores(arg1) {
   return window['go']['main']['App']['GetLastScenarioScores'](arg1);
 }

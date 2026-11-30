@@ -10,6 +10,7 @@ export const common: CommonMessages = {
     overview: "概要",
     history: "履歴",
     benchmarks: "ベンチマーク",
+    sensFinder: "感度ファインダー",
     favorites: "お気に入り",
     help: "ヘルプ",
     support: "サポート",
