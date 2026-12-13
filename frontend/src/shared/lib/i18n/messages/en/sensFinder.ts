@@ -53,6 +53,8 @@ export const sensFinder = {
       "Your best sensitivity may lie beyond what you've played. Move toward it in steps and let the finder re-check.",
     stepNote:
       "Change in small steps (about 5–10% at a time) and give each step a few sessions before judging it.",
+    keptForOptimalNote:
+      "{pct}% of your reliable kills at this sensitivity were on target, so a change this small isn't worth making.",
   },
   insufficient: {
     noRuns: "No runs in this selection yet. Play some scenarios and come back.",
@@ -73,17 +75,21 @@ export const sensFinder = {
     signalUnavailable: "Not enough data",
     performanceNeedsSpread:
       "Needs runs at several different sensitivities",
+    optimalShare: "On-target kills",
+    currentOptimalShare: "On target at current sens",
+    optimalSignal: "On-target curve",
   },
   chart: {
-    title: "Overshoot vs sensitivity",
+    title: "Shot results by sensitivity",
     description:
-      "Share of reliable misses that overshot, by sensitivity. The fitted line crosses 50% where overshoots and undershoots balance.",
+      "Dots: share of reliable misses that overshot. Diamonds: share of reliable kills that landed on target. The fitted line crosses 50% where overshoots and undershoots balance.",
     xAxis: "cm/360",
     overshootShare: "Overshoot share",
     fitted: "Fitted balance",
     recommended: "Recommended",
     tooltipRuns: plural({ one: "1 run", other: "{count} runs" }),
     empty: "No flick data yet. Runs need a mouse trace and kill events.",
+    optimalShare: "On-target share",
   },
   games: {
     title: "In your games",
@@ -102,6 +108,8 @@ export const sensFinder = {
       "Runs from any scenario in the selection are pooled, and recent runs count more than old ones.",
     limits:
       "Limits: Kovaak's doesn't record target positions, so flick errors are inferred from mouse movement alone. Treat the result as a guide, not a final answer.",
+    optimal:
+      "On-target shots: kills that were neither an overshoot nor an undershoot count as good. The finder looks for the sensitivity where the most of your kills land on target, and the more shots land on target at your current sensitivity, the bigger a change has to be before it suggests one.",
   },
 } as const;
 

@@ -4,6 +4,7 @@ import {
   SENS_FINDER_SAMPLE_VERSION,
   computeSensFinder,
   matchesScenarioScope,
+  optimalKeepMargin,
   summarizeRunForSensFinder,
   toScenarioSet,
   type SensFinderSample,
@@ -27,6 +28,9 @@ function sample(overrides: Partial<SensFinderSample>): SensFinderSample {
     undershoot: 0,
     optimal: 5,
     reliableKills: 20,
+    optimalKills: 0,
+    overshootKills: 0,
+    undershootKills: 0,
     hasTrace: true,
     ...overrides,
   };
@@ -153,6 +157,80 @@ describe("computeSensFinder", () => {
     expect(result.evidence.scenarios).toBe(2);
   });
 
+  it("finds the sensitivity with the most on-target shots", () => {
+    const peak = Math.log(38);
+    const runs: SensFinderSample[] = [];
+    for (const scenario of ["Flick A", "Flick B"]) {
+      for (let repeat = 0; repeat < 4; repeat++) {
+        for (const cm of [28, 31, 34, 37, 40, 44, 48]) {
+          const dx = Math.log(cm) - peak;
+          const share = 1 / (1 + Math.exp(-(0.4 - 10 * dx * dx)));
+          const kills = 40;
+          const optimalKills = Math.round(kills * share);
+          runs.push(
+            sample({
+              scenario,
+              cm360: cm,
+              score: 0,
+              overshoot: 0,
+              undershoot: 0,
+              reliableKills: kills,
+              optimalKills,
+              overshootKills: Math.ceil((kills - optimalKills) / 2),
+              undershootKills: Math.floor((kills - optimalKills) / 2),
+            }),
+          );
+        }
+      }
+    }
+    const result = computeSensFinder(runs, { now: NOW });
+    expect(result.status).toBe("ok");
+    expect(result.balance).toBeNull();
+    expect(result.performance).toBeNull();
+    expect(result.optimal).not.toBeNull();
+    expect(result.recommended!).toBeGreaterThan(38 * 0.94);
+    expect(result.recommended!).toBeLessThan(38 * 1.06);
+    const best = result.buckets.reduce((a, b) =>
+      (b.optimalShare ?? 0) > (a.optimalShare ?? 0) ? b : a,
+    );
+    expect(best.cm360).toBeCloseTo(37, 0);
+  });
+
+  it("holds a small change back when most shots are on target", () => {
+    const build = (onTarget: number) =>
+      Array.from({ length: 20 }, () =>
+        sample({
+          overshoot: 5.5,
+          undershoot: 4.5,
+          score: 0,
+          reliableKills: 20,
+          optimalKills: onTarget,
+          overshootKills: Math.ceil((20 - onTarget) / 2),
+          undershootKills: Math.floor((20 - onTarget) / 2),
+        }),
+      );
+
+    const mostlyOff = computeSensFinder(build(4), { now: NOW });
+    expect(mostlyOff.direction).toBe("slower");
+    expect(mostlyOff.keptForOptimal).toBe(false);
+    expect(mostlyOff.evidence.currentOptimalShare).toBeCloseTo(0.2, 5);
+
+    const mostlyOn = computeSensFinder(build(17), { now: NOW });
+    expect(mostlyOn.direction).toBe("keep");
+    expect(mostlyOn.keptForOptimal).toBe(true);
+    expect(mostlyOn.evidence.optimalShare).toBeCloseTo(0.85, 5);
+    // The estimate itself is unchanged; only the bar for moving is higher.
+    expect(mostlyOn.recommended).toBeCloseTo(mostlyOff.recommended!, 3);
+  });
+
+  it("scales the keep margin with the on-target share", () => {
+    expect(optimalKeepMargin(null)).toBe(0);
+    expect(optimalKeepMargin(0.2)).toBe(0);
+    expect(optimalKeepMargin(0.45)).toBe(0);
+    expect(optimalKeepMargin(0.625)).toBeCloseTo(0.02, 6);
+    expect(optimalKeepMargin(0.95)).toBeCloseTo(0.04, 6);
+  });
+
   it("weights recent runs more than old ones", () => {
     const old = Array.from({ length: 10 }, (_, i) =>
       sample({ ts: NOW - 400 * DAY - i, overshoot: 8, undershoot: 2, score: 0 }),
@@ -194,6 +272,9 @@ describe("summarizeRunForSensFinder", () => {
       scenario: "Air Pure Medium",
       hasTrace: false,
       reliableKills: 0,
+      optimalKills: 0,
+      overshootKills: 0,
+      undershootKills: 0,
     });
   });
 });

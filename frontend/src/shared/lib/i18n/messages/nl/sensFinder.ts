@@ -50,6 +50,8 @@ export const sensFinder: SensFinderMessages = {
       "Je beste sensitivity ligt mogelijk buiten wat je hebt gespeeld. Ga er in stappen naartoe en laat de zoeker opnieuw controleren.",
     stepNote:
       "Pas in kleine stappen aan (ongeveer 5–10% per keer) en geef elke stap een paar sessies voordat je oordeelt.",
+    keptForOptimalNote:
+      "{pct}% van je betrouwbare kills op deze sensitivity zat raak, dus zo'n kleine wijziging is het niet waard.",
   },
   insufficient: {
     noRuns: "Nog geen runs in deze selectie. Speel wat scenario's en kom terug.",
@@ -69,17 +71,21 @@ export const sensFinder: SensFinderMessages = {
     performanceSignal: "Scorecurve",
     signalUnavailable: "Niet genoeg gegevens",
     performanceNeedsSpread: "Heeft runs op meerdere sensitivities nodig",
+    optimalShare: "Raak geplaatste kills",
+    currentOptimalShare: "Raak op huidige sens",
+    optimalSignal: "Raak-curve",
   },
   chart: {
-    title: "Overshoot per sensitivity",
+    title: "Schotresultaten per sensitivity",
     description:
-      "Aandeel betrouwbare missers dat doorschoot, per sensitivity. De passende lijn kruist 50% waar overshoots en undershoots in balans zijn.",
+      "Punten: aandeel betrouwbare missers dat doorschoot. Ruiten: aandeel betrouwbare kills dat raak zat. De passende lijn kruist 50% waar overshoots en undershoots in balans zijn.",
     xAxis: "cm/360",
     overshootShare: "Aandeel overshoot",
     fitted: "Berekende balans",
     recommended: "Aanbevolen",
     tooltipRuns: plural({ one: "1 run", other: "{count} runs" }),
     empty: "Nog geen flickgegevens. Runs hebben een muisspoor en kill-events nodig.",
+    optimalShare: "Aandeel raak",
   },
   games: {
     title: "In je games",
@@ -98,5 +104,7 @@ export const sensFinder: SensFinderMessages = {
       "Runs uit elk scenario in de selectie worden samengevoegd, en recente runs tellen zwaarder dan oude.",
     limits:
       "Beperkingen: Kovaak's registreert geen doelposities, dus flickfouten worden alleen uit de muisbeweging afgeleid. Zie het resultaat als richtlijn, niet als eindantwoord.",
+    optimal:
+      "Rake schoten: kills die geen overshoot of undershoot waren tellen als goed. De zoeker zoekt de sensitivity waarop de meeste kills raak zijn, en hoe meer er raak zijn op je huidige sensitivity, hoe groter een wijziging moet zijn voordat hij die voorstelt.",
   },
 };

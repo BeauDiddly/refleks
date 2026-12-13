@@ -53,6 +53,8 @@ export const sensFinder: SensFinderMessages = {
       "Tu mejor sensibilidad podría estar fuera de lo que has jugado. Acércate a ella por pasos y deja que el buscador vuelva a comprobarlo.",
     stepNote:
       "Cambia en pasos pequeños (un 5–10% cada vez) y dale a cada paso unas cuantas sesiones antes de juzgarlo.",
+    keptForOptimalNote:
+      "El {pct}% de tus kills fiables con esta sensibilidad fueron precisas, así que no merece la pena un cambio tan pequeño.",
   },
   insufficient: {
     noRuns:
@@ -74,11 +76,14 @@ export const sensFinder: SensFinderMessages = {
     performanceSignal: "Curva de puntuación",
     signalUnavailable: "Datos insuficientes",
     performanceNeedsSpread: "Necesita partidas con varias sensibilidades",
+    optimalShare: "Kills precisas",
+    currentOptimalShare: "Precisas con la sens actual",
+    optimalSignal: "Curva de precisión",
   },
   chart: {
-    title: "Overshoot según la sensibilidad",
+    title: "Resultados de disparo por sensibilidad",
     description:
-      "Proporción de errores fiables que se pasaron, por sensibilidad. La línea ajustada cruza el 50% donde se equilibran overshoots y undershoots.",
+      "Puntos: proporción de errores fiables que se pasaron. Rombos: proporción de kills fiables que fueron precisas. La línea ajustada cruza el 50% donde se equilibran overshoots y undershoots.",
     xAxis: "cm/360",
     overshootShare: "Proporción de overshoot",
     fitted: "Equilibrio ajustado",
@@ -86,6 +91,7 @@ export const sensFinder: SensFinderMessages = {
     tooltipRuns: plural({ one: "1 partida", other: "{count} partidas" }),
     empty:
       "Aún no hay datos de flicks. Las partidas necesitan un trazado del ratón y eventos de kills.",
+    optimalShare: "Proporción precisa",
   },
   games: {
     title: "En tus juegos",
@@ -105,5 +111,7 @@ export const sensFinder: SensFinderMessages = {
       "Se combinan las partidas de cualquier escenario de la selección, y las recientes cuentan más que las antiguas.",
     limits:
       "Límites: Kovaak's no registra la posición de los objetivos, así que los errores de flick se deducen solo del movimiento del ratón. Toma el resultado como una guía, no como una respuesta definitiva.",
+    optimal:
+      "Disparos precisos: las kills que no fueron ni overshoot ni undershoot cuentan como buenas. El buscador busca la sensibilidad con la que más kills son precisas y, cuantas más lo sean con tu sensibilidad actual, mayor tiene que ser un cambio para sugerirlo.",
   },
 };

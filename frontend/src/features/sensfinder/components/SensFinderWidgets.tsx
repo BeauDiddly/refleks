@@ -160,8 +160,18 @@ export function RecommendationWidget({
         </div>
 
         <ul className="grid gap-1 text-xs text-muted-foreground">
+          {result.keptForOptimal &&
+            result.evidence.currentOptimalShare !== null && (
+              <li>
+                {t("sensFinder.result.keptForOptimalNote", {
+                  pct: Math.round(result.evidence.currentOptimalShare * 100),
+                })}
+              </li>
+            )}
           {result.extrapolated && <li>{t("sensFinder.result.extrapolatedNote")}</li>}
-          {result.balanceUsesPriorSlope && !result.performance && (
+          {result.balanceUsesPriorSlope &&
+            !result.performance &&
+            !result.optimal && (
             <li>{t("sensFinder.result.priorSlopeNote")}</li>
           )}
           {result.direction !== "keep" && <li>{t("sensFinder.result.stepNote")}</li>}
@@ -214,6 +224,22 @@ export function EvidenceWidget({ result }: { result: SensFinderResult }) {
           label={t("sensFinder.evidence.spread")}
           value={`${formatNumber(evidence.sensSpreadPct, 0)}%`}
         />
+        <Stat
+          label={t("sensFinder.evidence.optimalShare")}
+          value={
+            evidence.optimalShare === null
+              ? t("common.missingValue")
+              : `${formatNumber(evidence.optimalShare * 100, 0)}%`
+          }
+        />
+        <Stat
+          label={t("sensFinder.evidence.currentOptimalShare")}
+          value={
+            evidence.currentOptimalShare === null
+              ? t("common.missingValue")
+              : `${formatNumber(evidence.currentOptimalShare * 100, 0)}%`
+          }
+        />
       </div>
       <div className="mt-3 grid gap-1 text-xs">
         <div className="flex justify-between gap-2">
@@ -236,12 +262,25 @@ export function EvidenceWidget({ result }: { result: SensFinderResult }) {
                 : t("sensFinder.evidence.signalUnavailable")}
           </span>
         </div>
+        <div className="flex justify-between gap-2">
+          <span className="text-muted-foreground">
+            {t("sensFinder.evidence.optimalSignal")}
+          </span>
+          <span className="text-right font-medium text-foreground">
+            {result.optimal
+              ? signal(result.optimal)
+              : evidence.distinctSens < 3
+                ? t("sensFinder.evidence.performanceNeedsSpread")
+                : t("sensFinder.evidence.signalUnavailable")}
+          </span>
+        </div>
       </div>
     </Widget>
   );
 }
 
 type BucketPoint = { x: number; share: number; runs: number };
+type OptimalPoint = { x: number; optimal: number; runs: number };
 type CurvePoint = { x: number; fitted: number };
 
 export function BalanceChartWidget({ result }: { result: SensFinderResult }) {
@@ -253,19 +292,30 @@ export function BalanceChartWidget({ result }: { result: SensFinderResult }) {
       share: (bucket.overshootShare ?? 0) * 100,
       runs: bucket.runs,
     }));
+  const optimalPoints: OptimalPoint[] = result.buckets
+    .filter((bucket) => bucket.optimalShare !== null)
+    .map((bucket) => ({
+      x: bucket.cm360,
+      optimal: (bucket.optimalShare ?? 0) * 100,
+      runs: bucket.runs,
+    }));
 
   return (
     <Widget
       title={t("sensFinder.chart.title")}
       description={t("sensFinder.chart.description")}
     >
-      {points.length === 0 ? (
+      {points.length === 0 && optimalPoints.length === 0 ? (
         <p className="mt-2 rounded-xl bg-muted-strong p-4 text-sm text-muted-foreground">
           {t("sensFinder.chart.empty")}
         </p>
       ) : (
         <div className="mt-2 h-64">
-          <BalanceChart result={result} points={points} />
+          <BalanceChart
+            result={result}
+            points={points}
+            optimalPoints={optimalPoints}
+          />
         </div>
       )}
     </Widget>
@@ -275,9 +325,11 @@ export function BalanceChartWidget({ result }: { result: SensFinderResult }) {
 function BalanceChart({
   result,
   points,
+  optimalPoints,
 }: {
   result: SensFinderResult;
   points: BucketPoint[];
+  optimalPoints: OptimalPoint[];
 }) {
   const { t } = useI18n();
   const { ref, animationProps, revealed } = useChartAnimation();
@@ -287,6 +339,7 @@ function BalanceChart({
   }));
   const xs = [
     ...points.map((point) => point.x),
+    ...optimalPoints.map((point) => point.x),
     ...curve.map((point) => point.x),
     ...(result.recommended ? [result.recommended] : []),
   ];
@@ -297,6 +350,10 @@ function BalanceChart({
     share: {
       label: t("sensFinder.chart.overshootShare"),
       color: CHART_SERIES_COLORS.scoreHistory,
+    },
+    optimal: {
+      label: t("sensFinder.chart.optimalShare"),
+      color: CHART_SERIES_COLORS.accuracy,
     },
     fitted: {
       label: t("sensFinder.chart.fitted"),
@@ -365,7 +422,7 @@ function BalanceChart({
                         {formatNumber(Number(value), 0)}%
                       </span>
                     </span>
-                    {name === "share" && runs !== undefined && (
+                    {name !== "fitted" && runs !== undefined && (
                       <span>{t("sensFinder.chart.tooltipRuns", { count: runs })}</span>
                     )}
                   </div>
@@ -391,6 +448,14 @@ function BalanceChart({
           dataKey="share"
           name="share"
           fill="var(--color-share)"
+          {...animationProps}
+        />
+        <Scatter
+          data={optimalPoints}
+          dataKey="optimal"
+          name="optimal"
+          fill="var(--color-optimal)"
+          shape="diamond"
           {...animationProps}
         />
       </ComposedChart>
@@ -450,6 +515,7 @@ export function AboutWidget() {
       <ul className="mt-2 grid list-disc gap-1.5 pl-4 text-xs text-muted-foreground">
         <li>{t("sensFinder.about.flick")}</li>
         <li>{t("sensFinder.about.performance")}</li>
+        <li>{t("sensFinder.about.optimal")}</li>
         <li>{t("sensFinder.about.pooling")}</li>
         <li>{t("sensFinder.about.limits")}</li>
       </ul>

@@ -50,6 +50,8 @@ export const sensFinder: SensFinderMessages = {
       "你的最佳灵敏度可能超出了你玩过的范围。请逐步靠近，并让查找器重新检查。",
     stepNote:
       "请小幅调整（每次约 5–10%），每一步都玩几次训练后再做判断。",
+    keptForOptimalNote:
+      "在此灵敏度下，你 {pct}% 的可靠击杀都精准命中，因此不值得做这么小的调整。",
   },
   insufficient: {
     noRuns: "此范围内还没有记录。先玩几个场景再回来。",
@@ -69,17 +71,21 @@ export const sensFinder: SensFinderMessages = {
     performanceSignal: "分数曲线",
     signalUnavailable: "数据不足",
     performanceNeedsSpread: "需要在多种灵敏度下的记录",
+    optimalShare: "精准击杀",
+    currentOptimalShare: "当前灵敏度下精准",
+    optimalSignal: "精准率曲线",
   },
   chart: {
-    title: "各灵敏度的过冲比例",
+    title: "各灵敏度的射击结果",
     description:
-      "按灵敏度显示可靠失误中过冲的比例。拟合线与 50% 相交处，即过冲与不足达到平衡。",
+      "圆点：可靠失误中过冲的比例。菱形：可靠击杀中精准命中的比例。拟合线与 50% 相交处，即过冲与不足达到平衡。",
     xAxis: "cm/360",
     overshootShare: "过冲比例",
     fitted: "拟合平衡",
     recommended: "推荐",
     tooltipRuns: plural({ one: "1 条记录", other: "{count} 条记录" }),
     empty: "还没有甩枪数据。记录需要包含鼠标轨迹和击杀事件。",
+    optimalShare: "精准比例",
   },
   games: {
     title: "在你的游戏中",
@@ -98,5 +104,7 @@ export const sensFinder: SensFinderMessages = {
       "合并范围内所有场景的记录，越近的记录权重越高。",
     limits:
       "局限：Kovaak's 不记录目标位置，因此甩枪误差只能从鼠标移动推断。请把结果当作参考，而不是最终答案。",
+    optimal:
+      "精准射击：既非过冲也非不足的击杀算作好的射击。查找器寻找精准击杀最多的灵敏度；当前灵敏度下精准比例越高，建议调整所需的幅度就越大。",
   },
 };

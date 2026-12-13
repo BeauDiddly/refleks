@@ -50,6 +50,8 @@ export const sensFinder: SensFinderMessages = {
       "最適な感度はこれまでプレイした範囲の外にあるかもしれません。少しずつ近づけて、ファインダーに再確認させてください。",
     stepNote:
       "変更は小さく（1回あたり約5–10%）行い、それぞれ数セッション試してから判断してください。",
+    keptForOptimalNote:
+      "この感度では信頼できるキルの{pct}%が狙い通りだったため、この程度の小さな変更はおすすめしません。",
   },
   insufficient: {
     noRuns: "この選択にはまだプレイがありません。シナリオをいくつかプレイしてから戻ってきてください。",
@@ -69,17 +71,21 @@ export const sensFinder: SensFinderMessages = {
     performanceSignal: "スコア曲線",
     signalUnavailable: "データ不足",
     performanceNeedsSpread: "複数の感度でのプレイが必要です",
+    optimalShare: "狙い通りのキル",
+    currentOptimalShare: "現在の感度で狙い通り",
+    optimalSignal: "狙い通り率の曲線",
   },
   chart: {
-    title: "感度ごとのオーバーシュート",
+    title: "感度ごとのショット結果",
     description:
-      "信頼できるミスのうちオーバーシュートした割合を感度ごとに表示します。近似線が50%と交わる点で、オーバーシュートとアンダーシュートが釣り合います。",
+      "点: 信頼できるミスのうちオーバーシュートした割合。ひし形: 信頼できるキルのうち狙い通りだった割合。近似線が50%と交わる点で、オーバーシュートとアンダーシュートが釣り合います。",
     xAxis: "cm/360",
     overshootShare: "オーバーシュートの割合",
     fitted: "近似したバランス",
     recommended: "おすすめ",
     tooltipRuns: plural({ one: "1プレイ", other: "{count}プレイ" }),
     empty: "フリックのデータがまだありません。マウス軌跡とキルイベントのあるプレイが必要です。",
+    optimalShare: "狙い通りの割合",
   },
   games: {
     title: "各ゲームでの値",
@@ -98,5 +104,7 @@ export const sensFinder: SensFinderMessages = {
       "選択範囲内のどのシナリオのプレイもまとめて使い、最近のプレイほど重視します。",
     limits:
       "制限: Kovaak's はターゲットの位置を記録しないため、フリックの誤差はマウスの動きだけから推定しています。結果は目安として扱ってください。",
+    optimal:
+      "狙い通りのショット: オーバーシュートでもアンダーシュートでもないキルを良いショットとして数えます。最も多くのキルが狙い通りになる感度を探し、現在の感度で狙い通りの割合が高いほど、変更を提案するのに必要な変化幅が大きくなります。",
   },
 };

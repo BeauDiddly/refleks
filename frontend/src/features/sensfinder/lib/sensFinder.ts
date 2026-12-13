@@ -20,7 +20,7 @@ import type {
  * played specially: each run is reduced once to a small sample, and samples
  * from any mix of scenarios are pooled.
  *
- * Two independent signals are combined:
+ * Three independent signals are combined:
  *
  * 1. Flick balance. Each kill is classified as an overshoot or undershoot by
  *    the trace analysis. A sensitivity that is too fast produces mostly
@@ -36,14 +36,24 @@ import type {
  *    is clearly concave and the peak lies inside the range actually played.
  *    This signal also covers tracking scenarios, which produce no flick data.
  *
- * Both estimates live in ln(cm/360) space and are merged by inverse variance.
+ * 3. On-target shots. Kills the trace analysis judged on target (neither an
+ *    overshoot nor an undershoot) are good, so a higher on-target share is
+ *    better. Per-run on-target log-odds are compared within each scenario after
+ *    removing a practice trend, then a shared quadratic in ln(cm/360) is fitted;
+ *    its peak counts only when it is clear and inside the played range. The
+ *    on-target share at the current sensitivity also sets how readily a change
+ *    is suggested: the more shots land on target, the larger a change must be
+ *    before the finder recommends moving.
+ *
+ * All estimates live in ln(cm/360) space and are merged by inverse variance;
+ * disagreement between them widens the final range.
  */
 
 /**
  * Bump when `summarizeRunForSensFinder` or the trace analysis it relies on
  * changes, so cached samples are recomputed.
  */
-export const SENS_FINDER_SAMPLE_VERSION = 1;
+export const SENS_FINDER_SAMPLE_VERSION = 2;
 
 /** Compact, cacheable evidence extracted from one run. */
 export type SensFinderSample = {
@@ -62,6 +72,10 @@ export type SensFinderSample = {
   optimal: number;
   /** Kills that passed the confidence gate. */
   reliableKills: number;
+  /** Reliable kills classified on target, overshoot and undershoot. */
+  optimalKills: number;
+  overshootKills: number;
+  undershootKills: number;
   hasTrace: boolean;
 };
 
@@ -89,6 +103,8 @@ export type SensFinderBucket = {
   reliableKills: number;
   /** Smoothed overshoot share in [0, 1], null without flick evidence. */
   overshootShare: number | null;
+  /** Share of reliable kills on target in [0, 1], null without kills. */
+  optimalShare: number | null;
   /** Mean standardised score residual, null without performance data. */
   performance: number | null;
 };
@@ -106,6 +122,10 @@ export type SensFinderEvidence = {
   distinctSens: number;
   /** Ratio between the fastest and slowest sensitivity played, as a percent. */
   sensSpreadPct: number;
+  /** Share of all reliable kills on target, null without kills. */
+  optimalShare: number | null;
+  /** Share of reliable kills on target at the current sensitivity. */
+  currentOptimalShare: number | null;
 };
 
 export type SensFinderResult = {
@@ -120,6 +140,13 @@ export type SensFinderResult = {
   confidence: SensFinderConfidence | null;
   balance: SensFinderEstimate | null;
   performance: SensFinderEstimate | null;
+  /** Peak of the on-target share curve, when clear. */
+  optimal: SensFinderEstimate | null;
+  /**
+   * True when a high on-target share at the current sensitivity is what kept
+   * the finder from recommending a change.
+   */
+  keptForOptimal: boolean;
   /** True when the balance slope came only from the prior (one sensitivity). */
   balanceUsesPriorSlope: boolean;
   /** True when an estimate had to be pulled back toward the played range. */
@@ -161,6 +188,19 @@ const MIN_PERF_DISTINCT_BUCKETS = 3;
 const MIN_PERF_SPREAD = Math.log(1.08);
 /** Minimum relative change before suggesting a different sensitivity. */
 const KEEP_THRESHOLD = 0.03;
+/** Reliable kills a run needs before its on-target share is used. */
+const MIN_OPTIMAL_KILLS_PER_RUN = 5;
+const MIN_OPTIMAL_RUNS_PER_SCENARIO = 3;
+/** Reliable kills at the current sensitivity before its on-target share counts. */
+const MIN_CURRENT_OPTIMAL_KILLS = 20;
+/**
+ * On-target share where the keep threshold starts to widen, and the share at
+ * which the extra margin is at its maximum.
+ */
+const OPTIMAL_KEEP_FROM = 0.45;
+const OPTIMAL_KEEP_FULL = 0.8;
+/** Largest extra change required when shots are mostly on target. */
+const OPTIMAL_KEEP_EXTRA = 0.04;
 
 function finite(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
@@ -191,6 +231,9 @@ export function summarizeRunForSensFinder(
   let undershoot = 0;
   let optimal = 0;
   let reliableKills = 0;
+  let optimalKills = 0;
+  let overshootKills = 0;
+  let undershootKills = 0;
 
   const analysis =
     points.length > 1 && events.length > 0
@@ -209,12 +252,15 @@ export function summarizeRunForSensFinder(
       reliableKills++;
       const radius = Math.max(kill.estRadius, 1);
       if (kill.classification === "overshoot") {
+        overshootKills++;
         overshoot +=
           kill.confidence * clamp(kill.overshootPixels / radius, 0.5, 2.5);
       } else if (kill.classification === "undershoot") {
+        undershootKills++;
         undershoot +=
           kill.confidence * clamp(kill.undershootPixels / radius, 0.5, 2.5);
       } else {
+        optimalKills++;
         optimal += kill.confidence;
       }
     }
@@ -233,6 +279,9 @@ export function summarizeRunForSensFinder(
     undershoot: round(undershoot),
     optimal: round(optimal),
     reliableKills,
+    optimalKills,
+    overshootKills,
+    undershootKills,
     hasTrace: points.length > 1,
   };
 }
@@ -275,7 +324,8 @@ export function computeSensFinder(
   const latest = [...weighted].sort((a, b) => b.ts - a.ts)[0];
   const current = latest ? latest.cm360 : null;
   const buckets = buildBuckets(weighted);
-  const evidence = buildEvidence(weighted, buckets);
+  const currentKey = current === null ? null : bucketKey(Math.log(current));
+  const evidence = buildEvidence(weighted, buckets, currentKey);
 
   const empty = (reason: SensFinderInsufficientReason): SensFinderResult => ({
     status: "insufficient",
@@ -289,6 +339,8 @@ export function computeSensFinder(
     confidence: null,
     balance: null,
     performance: null,
+    optimal: null,
+    keptForOptimal: false,
     balanceUsesPriorSlope: false,
     extrapolated: false,
     buckets: buckets.map((bucket) => bucket.view),
@@ -307,6 +359,7 @@ export function computeSensFinder(
 
   const balanceFit = fitBalance(buckets, evidence.reliableKills);
   const performanceFit = fitPerformance(weighted, minX, maxX);
+  const optimalFit = fitOptimal(weighted, minX, maxX);
 
   const estimates: Array<{ x: number; sd: number }> = [];
   let extrapolated = false;
@@ -323,6 +376,11 @@ export function computeSensFinder(
     performance = toEstimate(performanceFit.x, performanceFit.sd);
     estimates.push({ x: performanceFit.x, sd: performanceFit.sd });
   }
+  let optimal: SensFinderEstimate | null = null;
+  if (optimalFit) {
+    optimal = toEstimate(optimalFit.x, optimalFit.sd);
+    estimates.push({ x: optimalFit.x, sd: optimalFit.sd });
+  }
 
   if (estimates.length === 0) return empty("notEnoughData");
 
@@ -335,26 +393,38 @@ export function computeSensFinder(
   }
   let combinedX = sum / precision;
   let combinedSd = Math.sqrt(1 / precision);
-  if (estimates.length === 2) {
-    // Disagreement between the two signals widens the range.
-    const gap = Math.abs(estimates[0].x - estimates[1].x);
-    combinedSd = Math.sqrt(combinedSd * combinedSd + (gap * gap) / 4);
+  if (estimates.length > 1) {
+    // Disagreement between the signals widens the range: add the spread of
+    // the individual estimates around their mean.
+    const mean =
+      estimates.reduce((total, estimate) => total + estimate.x, 0) /
+      estimates.length;
+    const spread =
+      estimates.reduce((total, estimate) => total + (estimate.x - mean) ** 2, 0) /
+      estimates.length;
+    combinedSd = Math.sqrt(combinedSd * combinedSd + spread);
   }
   combinedX = clamp(combinedX, lowerBound, upperBound);
 
   const combined = toEstimate(combinedX, combinedSd);
   const changeRatio = combined.cm360 / current - 1;
-  const keepThreshold = Math.max(KEEP_THRESHOLD, Math.min(0.08, combinedSd));
+  const baseKeep = Math.max(KEEP_THRESHOLD, Math.min(0.08, combinedSd));
+  // Mostly on-target shots at the current sensitivity are good: require a
+  // larger change before recommending a move. A low on-target share adds no
+  // margin, so the other signals decide.
+  const keepThreshold = baseKeep + optimalKeepMargin(evidence.currentOptimalShare);
   const direction: SensFinderDirection =
     Math.abs(changeRatio) < keepThreshold
       ? "keep"
       : changeRatio < 0
         ? "faster"
         : "slower";
+  const keptForOptimal =
+    direction === "keep" && Math.abs(changeRatio) >= baseKeep;
 
   const usesPriorSlope = balanceFit?.usesPriorSlope ?? false;
   const confidence = gradeConfidence(combinedSd, {
-    usesPriorSlope: usesPriorSlope && !performanceFit,
+    usesPriorSlope: usesPriorSlope && !performanceFit && !optimalFit,
     extrapolated,
     reliableKills: evidence.reliableKills,
     runs: evidence.runs,
@@ -372,12 +442,25 @@ export function computeSensFinder(
     confidence,
     balance,
     performance,
+    optimal,
+    keptForOptimal,
     balanceUsesPriorSlope: usesPriorSlope,
     extrapolated,
     buckets: buckets.map((bucket) => bucket.view),
     curve: balanceFit ? buildCurve(balanceFit, lowerBound, upperBound) : [],
     evidence,
   };
+}
+
+/** Extra change required before moving, from the current on-target share. */
+export function optimalKeepMargin(share: number | null): number {
+  if (share === null) return 0;
+  const t = clamp(
+    (share - OPTIMAL_KEEP_FROM) / (OPTIMAL_KEEP_FULL - OPTIMAL_KEEP_FROM),
+    0,
+    1,
+  );
+  return OPTIMAL_KEEP_EXTRA * t;
 }
 
 function toEstimate(x: number, sd: number): SensFinderEstimate {
@@ -436,6 +519,8 @@ function buildBuckets(samples: WeightedSample[]): InternalBucket[] {
     let reliableKills = 0;
     let rawOvershoot = 0;
     let rawUndershoot = 0;
+    let optimalKills = 0;
+    let classifiedKills = 0;
     let perfSum = 0;
     let perfWeight = 0;
     for (const sample of group) {
@@ -447,6 +532,8 @@ function buildBuckets(samples: WeightedSample[]): InternalBucket[] {
       rawOvershoot += sample.overshoot;
       rawUndershoot += sample.undershoot;
       reliableKills += sample.reliableKills;
+      optimalKills += sample.optimalKills;
+      classifiedKills += classifiedKillCount(sample);
       const residual = residuals.get(sample);
       if (residual !== undefined) {
         perfSum += residual * sample.w;
@@ -470,6 +557,8 @@ function buildBuckets(samples: WeightedSample[]): InternalBucket[] {
         reliableKills,
         overshootShare:
           flick > 0 ? (rawOvershoot + 0.5) / (flick + 1) : null,
+        optimalShare:
+          classifiedKills > 0 ? optimalKills / classifiedKills : null,
         performance: perfWeight > 0 ? perfSum / perfWeight : null,
       },
     });
@@ -477,15 +566,37 @@ function buildBuckets(samples: WeightedSample[]): InternalBucket[] {
   return buckets.sort((a, b) => a.x - b.x);
 }
 
+function classifiedKillCount(sample: SensFinderSample): number {
+  return (
+    (sample.optimalKills ?? 0) +
+    (sample.overshootKills ?? 0) +
+    (sample.undershootKills ?? 0)
+  );
+}
+
 function buildEvidence(
   samples: WeightedSample[],
   buckets: InternalBucket[],
+  currentKey: number | null,
 ): SensFinderEvidence {
   const scenarios = new Set(
     samples.map((sample) => normalizeScenario(sample.scenario)),
   );
   const xs = samples.map((sample) => sample.x);
   const spread = xs.length > 0 ? Math.max(...xs) - Math.min(...xs) : 0;
+  let optimalKills = 0;
+  let classified = 0;
+  let currentOptimal = 0;
+  let currentClassified = 0;
+  for (const sample of samples) {
+    const kills = classifiedKillCount(sample);
+    optimalKills += sample.optimalKills ?? 0;
+    classified += kills;
+    if (currentKey !== null && bucketKey(sample.x) === currentKey) {
+      currentOptimal += sample.optimalKills ?? 0;
+      currentClassified += kills;
+    }
+  }
   return {
     runs: samples.length,
     runsWithTrace: samples.filter((sample) => sample.hasTrace).length,
@@ -496,6 +607,11 @@ function buildEvidence(
     scenarios: scenarios.size,
     distinctSens: buckets.length,
     sensSpreadPct: (Math.exp(spread) - 1) * 100,
+    optimalShare: classified > 0 ? optimalKills / classified : null,
+    currentOptimalShare:
+      currentClassified >= MIN_CURRENT_OPTIMAL_KILLS
+        ? currentOptimal / currentClassified
+        : null,
   };
 }
 
@@ -668,7 +784,69 @@ export function fitPerformance(
     keys.add(bucketKey(sample.x));
   }
   if (keys.size < MIN_PERF_DISTINCT_BUCKETS || rows.length < 8) return null;
+  return fitQuadraticPeak(rows, minX, maxX);
+}
 
+/**
+ * On-target share curve. Each run with enough reliable kills contributes the
+ * log-odds of a kill landing on target. Within each scenario those values are
+ * centred and detrended against practice, so only how the on-target share
+ * moves with sensitivity remains; the shared quadratic's peak is the estimate.
+ */
+export function fitOptimal(
+  samples: WeightedSample[],
+  minX: number,
+  maxX: number,
+): PerformanceFit | null {
+  if (maxX - minX < MIN_PERF_SPREAD) return null;
+
+  const byScenario = new Map<string, WeightedSample[]>();
+  for (const sample of samples) {
+    if (classifiedKillCount(sample) < MIN_OPTIMAL_KILLS_PER_RUN) continue;
+    const key = normalizeScenario(sample.scenario);
+    if (!key) continue;
+    const group = byScenario.get(key);
+    if (group) group.push(sample);
+    else byScenario.set(key, [sample]);
+  }
+
+  const rows: Array<{ x: number; y: number; w: number }> = [];
+  const keys = new Set<number>();
+  for (const group of byScenario.values()) {
+    if (group.length < MIN_OPTIMAL_RUNS_PER_SCENARIO) continue;
+    const ordered = [...group].sort((a, b) => a.ts - b.ts);
+    const ys = ordered.map((sample) => {
+      const n = classifiedKillCount(sample);
+      return Math.log((sample.optimalKills + 0.5) / (n - sample.optimalKills + 0.5));
+    });
+    const ts = ordered.map((_, index) => Math.log(1 + index));
+    const detrended = removeLinearTrend(ys, ts);
+    const mean = detrended.reduce((a, b) => a + b, 0) / detrended.length;
+    ordered.forEach((sample, index) => {
+      const n = classifiedKillCount(sample);
+      const p = (sample.optimalKills + 0.5) / (n + 1);
+      // Binomial information of a log-odds: more kills, more weight.
+      rows.push({
+        x: sample.x,
+        y: detrended[index] - mean,
+        w: sample.w * n * p * (1 - p),
+      });
+      keys.add(bucketKey(sample.x));
+    });
+  }
+  if (keys.size < MIN_PERF_DISTINCT_BUCKETS || rows.length < 8) return null;
+  return fitQuadraticPeak(rows, minX, maxX);
+}
+
+/**
+ * Weighted quadratic y = c + d·dx + e·dx² and its peak, returned only when the
+ * curve is clearly concave and peaks near the played range.
+ */
+function fitQuadraticPeak(
+  rows: Array<{ x: number; y: number; w: number }>,
+  minX: number,
+  maxX: number,
+): PerformanceFit | null {
   const weightSum = rows.reduce((total, row) => total + row.w, 0);
   const center =
     rows.reduce((total, row) => total + row.x * row.w, 0) / weightSum;
@@ -700,8 +878,8 @@ export function fitPerformance(
     const fitted = beta[0] + beta[1] * dx + beta[2] * dx * dx;
     rss += row.w * (row.y - fitted) ** 2;
   }
-  // Recency weights are relative, so the residual variance is estimated from
-  // the data: Cov(beta) = rss / (n - p) · (XᵀWX)⁻¹.
+  // Weights are relative, so the residual variance is estimated from the
+  // data: Cov(beta) = rss / (n - p) · (XᵀWX)⁻¹.
   const scale = rss / Math.max(1, rows.length - 3);
 
   const [, d, e] = beta;
